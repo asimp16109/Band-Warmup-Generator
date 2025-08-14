@@ -1,181 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Interactive Warm-Up Generator</title>
-  <script src="https://unpkg.com/vexflow/releases/vexflow-debug.js"></script>
-  <script src="https://unpkg.com/tone/build/Tone.js"></script>
-  <style>
-    :root {
-      --bg: #f7f7fb;
-      --card: #ffffff;
-      --ink: #1f2937;
-      --muted: #6b7280;
-      --accent: #2563eb;
-      --ring: rgba(37, 99, 235, 0.25);
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-    .container { max-width: 900px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 24px; }
-    h1 { margin: 0 0 8px 0; font-size: 1.8rem; }
-    p.lead { margin: 0; color: var(--muted); }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 720px) { .row.two { grid-template-columns: 1fr 1fr; } .row.three { grid-template-columns: 1fr 1fr 1fr; } }
-    label { display: flex; align-items: center; gap: 8px; }
-    select, button, input[type="checkbox"] { font: inherit; }
-    select, button { border: 1px solid var(--border); background: white; color: var(--ink); border-radius: 10px; padding: 10px 12px; }
-    select:focus, button:focus { outline: 3px solid var(--ring); border-color: var(--accent); }
-    button.primary { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    .output-grid { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 12px; }
-    @media (min-width: 720px) { .output-grid { grid-template-columns: repeat(5, 1fr); } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }
-    .card h3 { margin: 4px 0 6px; font-size: 0.9rem; color: var(--muted); }
-    .card .val { font-size: 1.15rem; font-weight: 700; min-height: 28px; }
-    #notation { margin-top: 20px; display: flex; justify-content: center; }
-  </style>
+<meta charset="UTF-8">
+<title>Warm-Up Generator with Notation</title>
+<script src="https://unpkg.com/vexflow/releases/vexflow-min.js"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 50px;
+}
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+#warmup {
+  font-size: 20px;
+  margin-top: 20px;
+}
+#notation {
+  margin-top: 30px;
+}
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <h1>Interactive Warm-Up Generator</h1>
-    <p class="lead">Generate warm-ups with visual notation and audio playback.</p>
-  </header>
 
-  <section class="panel">
-    <div class="row two">
-      <div>
-        <label for="difficulty"><strong>Difficulty</strong></label>
-        <select id="difficulty" aria-label="Select difficulty">
-          <option value="beginner">Beginner</option>
-          <option value="intermediate" selected>Intermediate</option>
-          <option value="advanced">Advanced</option>
-        </select>
-      </div>
-      <div>
-        <label><strong>Include Categories</strong></label>
-        <div class="row three" role="group" aria-label="Include categories">
-          <label><input type="checkbox" class="inc" value="key" checked /> Key</label>
-          <label><input type="checkbox" class="inc" value="rhythm" checked /> Rhythm</label>
-          <label><input type="checkbox" class="inc" value="articulation" checked /> Articulation</label>
-          <label><input type="checkbox" class="inc" value="dynamics" checked /> Dynamics</label>
-          <label><input type="checkbox" class="inc" value="tempo" checked /> Tempo</label>
-        </div>
-      </div>
-    </div>
-    <div class="actions">
-      <button class="primary" id="generateBtn">Generate Warm-Up</button>
-      <button id="playBtn">▶ Play Notation</button>
-      <button id="copyBtn">Copy Text</button>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="output-grid" id="outputGrid" aria-live="polite">
-      <div class="card"><h3>Key</h3><div class="val" id="outKey">—</div></div>
-      <div class="card"><h3>Rhythm</h3><div class="val" id="outRhythm">—</div></div>
-      <div class="card"><h3>Articulation</h3><div class="val" id="outArticulation">—</div></div>
-      <div class="card"><h3>Dynamics</h3><div class="val" id="outDynamics">—</div></div>
-      <div class="card"><h3>Tempo</h3><div class="val" id="outTempo">—</div></div>
-    </div>
-    <div id="notation"></div>
-  </section>
-</div>
+<h1>Random Warm-Up Generator</h1>
+<button onclick="generateWarmup()">Generate Warmup</button>
+<div id="warmup">Your warmup will appear here.</div>
+<div id="notation"></div>
 
 <script>
-// === DATA BANKS ===
-const banks = {
-  key: { beginner:["C","F"], intermediate:["Bb","Eb","F","C"], advanced:["Db","Gb","B"] },
-  rhythm: { beginner:["q q q q"], intermediate:["q e e q"], advanced:["s s e q"] },
-  articulation: { beginner:["Legato"], intermediate:["Legato","Staccato"], advanced:["Mixed"] },
-  dynamics: { beginner:["mf"], intermediate:["p","mf","f"], advanced:["pp","ff"] },
-  tempo: { beginner:["Andante"], intermediate:["Moderato"], advanced:["Allegro"] }
-};
+const warmups = [
+  {text: "Long tones – whole notes", notes:["c/4","d/4","e/4","f/4"]},
+  {text: "Lip slurs – move between partials", notes:["c/4","g/4","c/5"]},
+  {text: "Scale in Bb major – quarter notes", notes:["bb/4","c/5","d/5","eb/5","f/5","g/5","a/5","bb/5"]},
+  {text: "Chromatic scale – ascending", notes:["c/4","c#/4","d/4","d#/4","e/4","f/4"]},
+  {text: "Articulation drill – eighth notes", notes:["f/4","g/4","a/4","bb/4"]}
+];
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-const sample = arr => arr[Math.floor(Math.random()*arr.length)];
+function generateWarmup() {
+  const index = Math.floor(Math.random() * warmups.length);
+  const warmup = warmups[index];
+  document.getElementById("warmup").textContent = warmup.text;
 
-function getDifficulty() { return $("#difficulty").value; }
-function getIncluded() { return $$(".inc").filter(cb => cb.checked).map(cb=>cb.value); }
-
-function generate() {
-  const diff = getDifficulty();
-  const include = new Set(getIncluded());
-  const result = {
-    key: include.has("key")? sample(banks.key[diff]): null,
-    rhythm: include.has("rhythm")? sample(banks.rhythm[diff]): null,
-    articulation: include.has("articulation")? sample(banks.articulation[diff]): null,
-    dynamics: include.has("dynamics")? sample(banks.dynamics[diff]): null,
-    tempo: include.has("tempo")? sample(banks.tempo[diff]): null
-  };
-  $("#outKey").textContent = result.key ?? "—";
-  $("#outRhythm").textContent = result.rhythm ?? "—";
-  $("#outArticulation").textContent = result.articulation ?? "—";
-  $("#outDynamics").textContent = result.dynamics ?? "—";
-  $("#outTempo").textContent = result.tempo ?? "—";
-  window.__lastWarmup = result;
-  renderNotation(result);
-}
-
-function toText(result){
-  const parts=[];
-  if(result.key) parts.push(`Key: ${result.key}`);
-  if(result.rhythm) parts.push(`Rhythm: ${result.rhythm}`);
-  if(result.articulation) parts.push(`Articulation: ${result.articulation}`);
-  if(result.dynamics) parts.push(`Dynamics: ${result.dynamics}`);
-  if(result.tempo) parts.push(`Tempo: ${result.tempo}`);
-  return parts.join(" | ");
-}
-
-function copyWarmup(){
-  const result = window.__lastWarmup;
-  if(!result) return;
-  navigator.clipboard.writeText(toText(result)).then(()=>alert("Copied!"));
-}
-
-// === VEXFLOW NOTATION ===
-function renderNotation(result){
-  const div = $("#notation");
-  div.innerHTML="";
+  // Draw music notation using VexFlow
   const VF = Vex.Flow;
+  const div = document.getElementById("notation");
+  div.innerHTML = ""; // Clear previous
   const renderer = new VF.Renderer(div, VF.Renderer.Backends.SVG);
-  renderer.resize(500,150);
+  renderer.resize(500, 150);
   const context = renderer.getContext();
+
   const stave = new VF.Stave(10, 40, 400);
-  stave.addClef("treble").setContext(context).draw();
-  // Simple mapping: rhythm string -> quarter notes
-  let notes=[new VF.StaveNote({clef:"treble", keys:["c/4"], duration:"q"})];
-  if(result.rhythm){
-    notes = result.rhythm.split(" ").map(r=>new VF.StaveNote({clef:"treble", keys:["c/4"], duration:r}));
-  }
-  const voice = new VF.Voice({num_beats:notes.length, beat_value:4});
+  stave.addClef("treble").addTimeSignature("4/4");
+  stave.setContext(context).draw();
+
+  const notes = warmup.notes.map(n => new VF.StaveNote({ clef: "treble", keys:[n], duration: "q" }));
+  const voice = new VF.Voice({ num_beats: notes.length, beat_value: 4 });
   voice.addTickables(notes);
-  new VF.Formatter().joinVoices([voice]).format([voice],400);
-  voice.draw(context,stave);
+  new VF.Formatter().joinVoices([voice]).format([voice], 400);
+  voice.draw(context, stave);
 }
-
-// === TONE.JS PLAYBACK ===
-$("#playBtn").addEventListener("click", async()=>{
-  await Tone.start();
-  const synth = new Tone.Synth().toDestination();
-  const now = Tone.now();
-  if(!window.__lastWarmup) return;
-  const rhythm = window.__lastWarmup.rhythm?.split(" ") || ["q","q","q","q"];
-  rhythm.forEach((dur,i)=>{
-    synth.triggerAttackRelease("C4", dur, now + i*0.5);
-  });
-});
-
-$("#generateBtn").addEventListener("click", generate);
-$("#copyBtn").addEventListener("click", copyWarmup);
-
-// initial generate
-generate();
 </script>
+
 </body>
 </html>
